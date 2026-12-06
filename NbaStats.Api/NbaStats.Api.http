@@ -1,0 +1,6 @@
+@NbaStats.Api_HostAddress = http://localhost:5240
+
+GET {{NbaStats.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

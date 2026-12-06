@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="NbaStats.Api/NbaStats.Api.csproj" />
+  <Project Path="NbaStats.Application/NbaStats.Application.csproj" />
+  <Project Path="NbaStats.Domain/NbaStats.Domain.csproj" />
+  <Project Path="NbaStats.Infrastructure/NbaStats.Infrastructure.csproj" />
+  <Project Path="NbaStats.Tests/NbaStats.Tests.csproj" />
+</Solution>
