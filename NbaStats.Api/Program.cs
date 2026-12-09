@@ -1,5 +1,5 @@
 using NbaStats.Infrastructure;
-
+using NbaStats.Infrastructure.ApiSports;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -7,6 +7,9 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
 builder.Services.AddInfrastructure(connectionString);
+
+builder.Services.Configure<ApiSportsSettings>(
+    builder.Configuration.GetSection(ApiSportsSettings.SectionName));
 
 // Add services to the container.
 

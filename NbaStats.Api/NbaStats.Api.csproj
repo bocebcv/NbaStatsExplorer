@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>154044f8-bef7-4b09-abbf-0fbea7b3115b</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,12 +21,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Controllers\" />
+    <ProjectReference Include="..\NbaStats.Application\NbaStats.Application.csproj" />
+    <ProjectReference Include="..\NbaStats.Infrastructure\NbaStats.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\NbaStats.Application\NbaStats.Application.csproj" />
-    <ProjectReference Include="..\NbaStats.Infrastructure\NbaStats.Infrastructure.csproj" />
+    <Folder Include="Controllers\" />
   </ItemGroup>
 
 </Project>
