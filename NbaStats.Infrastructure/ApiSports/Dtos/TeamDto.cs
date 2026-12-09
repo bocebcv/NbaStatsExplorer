@@ -9,6 +9,8 @@ public class TeamDto
     public string? City { get; set; }
     public string? Logo { get; set; }
     public bool NbaFranchise { get; set; }
+
+    public bool AllStar { get; set; }
     public TeamLeaguesDto? Leagues { get; set; }
 }
 

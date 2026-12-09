@@ -22,7 +22,7 @@ public class ApiSportsClient : INbaApiClient
         var teams = await GetAsync<TeamDto>("teams", ct);
 
         return teams
-            .Where(t => t.NbaFranchise)
+            .Where(t => t.NbaFranchise && !t.AllStar)
             .Select(t => new Team
             {
                 Id = t.Id,
