@@ -22,7 +22,7 @@ const MAX_COMPARE = 4;
 
 const SEASON = 2022;
 
-function App() {
+function PlayersPage() {
   const [players, setPlayers] = useState([]);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("points");
@@ -165,4 +165,4 @@ function App() {
   );
 }
 
-export default App;
+export default PlayersPage;

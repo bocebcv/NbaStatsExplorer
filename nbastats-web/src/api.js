@@ -32,3 +32,12 @@ export async function getComparison({ playerIds, season }) {
 
   return response.json();
 }
+export async function getStandings({ season }) {
+  const response = await fetch(`${API_URL}/api/standings?season=${season}`);
+
+  if (!response.ok) {
+    throw new Error(`Request failed with status ${response.status}`);
+  }
+
+  return response.json();
+}
