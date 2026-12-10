@@ -7,7 +7,6 @@ function App() {
     <BrowserRouter>
       <nav>
         <NavLink to="/">Players</NavLink>
-        {" | "}
         <NavLink to="/standings">Standings</NavLink>
       </nav>
 
