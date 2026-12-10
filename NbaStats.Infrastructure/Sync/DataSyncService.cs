@@ -45,7 +45,39 @@ public class DataSyncService : IDataSyncService
             await _db.SaveChangesAsync(ct);
         }
 
-        // 2. Teams that already have stats for this season are done.
+        // 2. Fetch the ids of the regular season games (preseason and playoffs are not wanted).
+        if (apiCalls > 0)
+        {
+            await Task.Delay(DelayBetweenCalls, ct);
+        }
+
+        var regularGameIds = await _api.GetRegularSeasonGameIdsAsync(season, ct);
+        apiCalls++;
+
+        if (regularGameIds.Count == 0)
+        {
+            // Safety check: an empty list would delete every stat row of the season.
+            throw new InvalidOperationException(
+                $"The API returned no regular season games for season {season}.");
+        }
+
+        _logger.LogInformation(
+            "Season {Season} has {Count} regular season games.", season, regularGameIds.Count);
+
+        // 3. Remove stats of games that are not part of the regular season.
+        var regularGameIdList = regularGameIds.ToList();
+        var removed = await _db.GameStats
+            .Where(s => s.Season == season && !regularGameIdList.Contains(s.GameId))
+            .ExecuteDeleteAsync(ct);
+
+        if (removed > 0)
+        {
+            _logger.LogInformation(
+                "Removed {Count} stat rows of non regular season games for season {Season}.",
+                removed, season);
+        }
+
+        // 4. Teams that already have stats for this season are done.
         var syncedTeamIds = await _db.GameStats
             .Where(s => s.Season == season)
             .Select(s => s.TeamId)
@@ -58,18 +90,15 @@ public class DataSyncService : IDataSyncService
             .Select(t => t.Id)
             .ToListAsync(ct);
 
-        // 3. Fetch stats for at most maxTeams of the remaining teams.
+        // 5. Fetch stats for at most maxTeams of the remaining teams.
         foreach (var teamId in pendingTeamIds.Take(maxTeams))
         {
-            if (apiCalls > 0)
-            {
-                await Task.Delay(DelayBetweenCalls, ct);
-            }
+            await Task.Delay(DelayBetweenCalls, ct);
 
             var incoming = await _api.GetTeamGameStatsAsync(teamId, season, ct);
             apiCalls++;
 
-            var (newPlayers, newStats) = await SaveTeamStatsAsync(incoming, ct);
+            var (newPlayers, newStats) = await SaveTeamStatsAsync(incoming, regularGameIds, ct);
             playersAdded += newPlayers;
             statsAdded += newStats;
             teamsSynced++;
@@ -79,9 +108,9 @@ public class DataSyncService : IDataSyncService
                 teamId, season, newPlayers, newStats);
         }
 
-        if (statsAdded > 0)
+        if (statsAdded > 0 || removed > 0)
         {
-            // New data arrived, so the cached results are outdated.
+            // The data changed, so the cached results are outdated.
             (_cache as MemoryCache)?.Clear();
         }
 
@@ -91,8 +120,15 @@ public class DataSyncService : IDataSyncService
     }
 
     private async Task<(int PlayersAdded, int StatsAdded)> SaveTeamStatsAsync(
-        IReadOnlyList<PlayerGameStats> incoming, CancellationToken ct)
+        IReadOnlyList<PlayerGameStats> allIncoming,
+        IReadOnlySet<int> regularGameIds,
+        CancellationToken ct)
     {
+        // Keep only the rows that belong to regular season games.
+        var incoming = allIncoming
+            .Where(x => regularGameIds.Contains(x.GameId))
+            .ToList();
+
         if (incoming.Count == 0)
         {
             return (0, 0);

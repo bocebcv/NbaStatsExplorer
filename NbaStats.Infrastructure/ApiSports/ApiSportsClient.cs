@@ -10,6 +10,9 @@ public class ApiSportsClient : INbaApiClient
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
+
+    // In api-sports, stage 2 marks the regular season.
+    private const int RegularSeasonStage = 2;
     private readonly HttpClient _http;
 
     public ApiSportsClient(HttpClient http)
@@ -79,6 +82,16 @@ public class ApiSportsClient : INbaApiClient
             .ToList();
     }
 
+    public async Task<IReadOnlySet<int>> GetRegularSeasonGameIdsAsync(
+    int season, CancellationToken ct = default)
+    {
+        var games = await GetAsync<GameDto>($"games?league=standard&season={season}", ct);
+
+        return games
+            .Where(g => g.Stage == RegularSeasonStage)
+            .Select(g => g.Id)
+            .ToHashSet();
+    }
     private async Task<List<T>> GetAsync<T>(string url, CancellationToken ct)
     {
         using var httpResponse = await _http.GetAsync(url, ct);
