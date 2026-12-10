@@ -21,7 +21,7 @@ public class PlayerService : IPlayerService
         var page = Math.Max(query.Page, 1);
         var pageSize = Math.Clamp(query.PageSize, 1, 100);
 
-        // 1. Filtriranje statistike: sezona, tim, pretraga po imenu.
+        // 1. Filter the stats: season, team, name search.
         var stats = _db.GameStats.Where(s => s.Season == query.Season);
 
         if (query.TeamId.HasValue)
@@ -38,7 +38,7 @@ public class PlayerService : IPlayerService
                 (s.Player.FirstName + " " + s.Player.LastName).Contains(term));
         }
 
-        // 2. Baza sabira po igracu, Application racuna proseke.
+        // 2. The database sums per player, the Application layer calculates the averages.
         var totals = await LoadTotalsAsync(stats, query.Season, ct);
 
         var summaries = totals
@@ -46,7 +46,7 @@ public class PlayerService : IPlayerService
             .Select(StatsCalculator.ToSummary)
             .ToList();
 
-        // 3. Sortiranje.
+        // 3. Sorting.
         var sortBy = (query.SortBy ?? "points").ToLowerInvariant();
         var descending = query.Descending;
 
@@ -80,7 +80,7 @@ public class PlayerService : IPlayerService
                 : summaries.OrderBy(key).ThenBy(p => p.LastName);
         }
 
-        // 4. Paginacija.
+        // 4. Paging.
         var items = ordered
             .Skip((page - 1) * pageSize)
             .Take(pageSize)

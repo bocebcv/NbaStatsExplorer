@@ -8,7 +8,7 @@ namespace NbaStats.Infrastructure.Sync;
 
 public class DataSyncService : IDataSyncService
 {
-    // Besplatni plan dozvoljava 10 zahteva u minuti, pa pravimo pauzu izmedju poziva.
+    // The free plan allows 10 requests per minute, so we pause between calls.
     private static readonly TimeSpan DelayBetweenCalls = TimeSpan.FromSeconds(7);
 
     private readonly AppDbContext _db;
@@ -27,7 +27,7 @@ public class DataSyncService : IDataSyncService
         var playersAdded = 0;
         var statsAdded = 0;
 
-        // 1. Timove povlacimo samo ako ih u bazi jos nema.
+        // 1. Fetch teams only if the database has none yet.
         if (!await _db.Teams.AnyAsync(ct))
         {
             var teams = await _api.GetTeamsAsync(ct);
@@ -37,7 +37,7 @@ public class DataSyncService : IDataSyncService
             await _db.SaveChangesAsync(ct);
         }
 
-        // 2. Timovi koji za ovu sezonu vec imaju statistiku su gotovi.
+        // 2. Teams that already have stats for this season are done.
         var syncedTeamIds = await _db.GameStats
             .Where(s => s.Season == season)
             .Select(s => s.TeamId)
@@ -50,7 +50,7 @@ public class DataSyncService : IDataSyncService
             .Select(t => t.Id)
             .ToListAsync(ct);
 
-        // 3. Za najvise maxTeams preostalih timova povlacimo statistiku.
+        // 3. Fetch stats for at most maxTeams of the remaining teams.
         foreach (var teamId in pendingTeamIds.Take(maxTeams))
         {
             if (apiCalls > 0)
@@ -80,7 +80,7 @@ public class DataSyncService : IDataSyncService
             return (0, 0);
         }
 
-        // Igraci: uzmi postojece iz baze, a nove dodaj.
+        // Players: reuse existing ones from the database and add the new ones.
         var playerIds = incoming.Select(x => x.PlayerId).Distinct().ToList();
         var players = await _db.Players
             .Where(p => playerIds.Contains(p.Id))
@@ -106,7 +106,7 @@ public class DataSyncService : IDataSyncService
             playersAdded++;
         }
 
-        // Statistika: preskoci redove koji vec postoje u bazi.
+        // Stats: skip rows that already exist in the database.
         var gameIds = incoming.Select(x => x.GameId).Distinct().ToList();
         var existingKeys = await _db.GameStats
             .Where(s => playerIds.Contains(s.PlayerId) && gameIds.Contains(s.GameId))
@@ -118,7 +118,7 @@ public class DataSyncService : IDataSyncService
         var statsAdded = 0;
         foreach (var stat in incoming)
         {
-            // Add vraca false ako je red vec u bazi ili se ponavlja u ovom odgovoru.
+            // Add returns false if the row is already in the database or repeats in this response.
             if (!existing.Add((stat.PlayerId, stat.GameId)))
             {
                 continue;

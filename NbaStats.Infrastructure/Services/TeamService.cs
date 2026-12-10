@@ -56,18 +56,18 @@ public class TeamService : ITeamService
     public async Task<IReadOnlyList<StandingDto>> GetStandingsAsync(
         int season, string? conference, CancellationToken ct = default)
     {
-        // 1. Baza sabira poene po timu u svakoj utakmici (to je rezultat tima).
+        // 1. The database sums points per team in each game (that is the team's score).
         var scores = await _db.GameStats
             .Where(s => s.Season == season)
             .GroupBy(s => new { s.GameId, s.TeamId })
             .Select(g => new { g.Key.GameId, g.Key.TeamId, Points = g.Sum(s => s.Points) })
             .ToListAsync(ct);
 
-        // 2. Application iz rezultata racuna pobede i poraze.
+        /// 2. The Application layer calculates wins and losses from the scores.
         var records = StandingsCalculator.Calculate(
             scores.Select(s => new GameScore(s.GameId, s.TeamId, s.Points)));
 
-        // 3. Spajamo sa podacima o timovima.
+        // 3. Join with the team data.
         var teams = await _db.Teams.AsNoTracking().ToListAsync(ct);
 
         var rows = records
@@ -81,7 +81,7 @@ public class TeamService : ITeamService
                 .ToList();
         }
 
-        // 4. Sortiranje: prvo procenat pobeda, pa razlika u poenima.
+        // 4. Sort by win percentage first, then by point difference.
         var ordered = rows
             .OrderByDescending(x => WinPct(x.Record))
             .ThenByDescending(x => x.Record.PointsFor - x.Record.PointsAgainst)

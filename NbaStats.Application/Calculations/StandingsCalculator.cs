@@ -31,7 +31,7 @@ public static class StandingsCalculator
         {
             var sides = game.ToList();
 
-            // Utakmicu racunamo samo ako imamo oba tima.
+            // Count the game only if we have both teams.
             if (sides.Count != 2)
             {
                 continue;
