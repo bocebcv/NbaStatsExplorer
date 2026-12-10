@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using NbaStats.Application.Abstractions;
 using NbaStats.Application.Calculations;
 using NbaStats.Application.Models;
@@ -9,13 +10,17 @@ namespace NbaStats.Infrastructure.Services;
 
 public class TeamService : ITeamService
 {
+    private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(10);
+
     private readonly AppDbContext _db;
     private readonly IPlayerService _players;
+    private readonly IMemoryCache _cache;
 
-    public TeamService(AppDbContext db, IPlayerService players)
+    public TeamService(AppDbContext db, IPlayerService players, IMemoryCache cache)
     {
         _db = db;
         _players = players;
+        _cache = cache;
     }
 
     public async Task<IReadOnlyList<TeamSummaryDto>> GetTeamsAsync(string? conference, CancellationToken ct = default)
@@ -56,18 +61,24 @@ public class TeamService : ITeamService
     public async Task<IReadOnlyList<StandingDto>> GetStandingsAsync(
         int season, string? conference, CancellationToken ct = default)
     {
-        // 1. The database sums points per team in each game (that is the team's score).
-        var scores = await _db.GameStats
-            .Where(s => s.Season == season)
-            .GroupBy(s => new { s.GameId, s.TeamId })
-            .Select(g => new { g.Key.GameId, g.Key.TeamId, Points = g.Sum(s => s.Points) })
-            .ToListAsync(ct);
+        // 1. Wins and losses per team for the whole league (cached, this is the expensive part).
+        var records = await _cache.GetOrCreateAsync($"team-records:{season}", async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = CacheDuration;
 
-        /// 2. The Application layer calculates wins and losses from the scores.
-        var records = StandingsCalculator.Calculate(
-            scores.Select(s => new GameScore(s.GameId, s.TeamId, s.Points)));
+            // The database sums points per team in each game (that is the team's score).
+            var scores = await _db.GameStats
+                .Where(s => s.Season == season)
+                .GroupBy(s => new { s.GameId, s.TeamId })
+                .Select(g => new { g.Key.GameId, g.Key.TeamId, Points = g.Sum(s => s.Points) })
+                .ToListAsync(ct);
 
-        // 3. Join with the team data.
+            // The Application layer calculates wins and losses from the scores.
+            return StandingsCalculator.Calculate(
+                scores.Select(s => new GameScore(s.GameId, s.TeamId, s.Points)));
+        }) ?? [];
+
+        // 2. Join with the team data.
         var teams = await _db.Teams.AsNoTracking().ToListAsync(ct);
 
         var rows = records
@@ -81,7 +92,7 @@ public class TeamService : ITeamService
                 .ToList();
         }
 
-        // 4. Sort by win percentage first, then by point difference.
+        // 3. Sort by win percentage first, then by point difference.
         var ordered = rows
             .OrderByDescending(x => WinPct(x.Record))
             .ThenByDescending(x => x.Record.PointsFor - x.Record.PointsAgainst)

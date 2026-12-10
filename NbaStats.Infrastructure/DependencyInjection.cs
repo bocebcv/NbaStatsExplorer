@@ -14,6 +14,7 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString)
     {
         services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
+        services.AddMemoryCache();
         services.AddScoped<IDataSyncService, DataSyncService>();
         services.AddScoped<IPlayerService, PlayerService>();
         services.AddScoped<ITeamService, TeamService>();

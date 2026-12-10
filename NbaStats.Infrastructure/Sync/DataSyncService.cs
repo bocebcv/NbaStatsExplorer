@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using NbaStats.Application.Abstractions;
 using NbaStats.Application.Models;
@@ -14,12 +15,15 @@ public class DataSyncService : IDataSyncService
 
     private readonly AppDbContext _db;
     private readonly INbaApiClient _api;
+    private readonly IMemoryCache _cache;
     private readonly ILogger<DataSyncService> _logger;
 
-    public DataSyncService(AppDbContext db, INbaApiClient api, ILogger<DataSyncService> logger)
+    public DataSyncService(
+        AppDbContext db, INbaApiClient api, IMemoryCache cache, ILogger<DataSyncService> logger)
     {
         _db = db;
         _api = api;
+        _cache = cache;
         _logger = logger;
     }
 
@@ -73,6 +77,12 @@ public class DataSyncService : IDataSyncService
             _logger.LogInformation(
                 "Synced team {TeamId} for season {Season}: {Players} new players, {Stats} new stat rows.",
                 teamId, season, newPlayers, newStats);
+        }
+
+        if (statsAdded > 0)
+        {
+            // New data arrived, so the cached results are outdated.
+            (_cache as MemoryCache)?.Clear();
         }
 
         var teamsRemaining = pendingTeamIds.Count - teamsSynced;

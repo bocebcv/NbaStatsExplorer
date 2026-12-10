@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using NbaStats.Application.Abstractions;
 using NbaStats.Application.Calculations;
 using NbaStats.Application.Models;
@@ -9,11 +10,15 @@ namespace NbaStats.Infrastructure.Services;
 
 public class PlayerService : IPlayerService
 {
-    private readonly AppDbContext _db;
+    private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(10);
 
-    public PlayerService(AppDbContext db)
+    private readonly AppDbContext _db;
+    private readonly IMemoryCache _cache;
+
+    public PlayerService(AppDbContext db, IMemoryCache cache)
     {
         _db = db;
+        _cache = cache;
     }
 
     public async Task<PagedResult<PlayerSummaryDto>> SearchAsync(PlayerListQuery query, CancellationToken ct = default)
@@ -38,8 +43,8 @@ public class PlayerService : IPlayerService
                 (s.Player.FirstName + " " + s.Player.LastName).Contains(term));
         }
 
-        // 2. The database sums per player, the Application layer calculates the averages.
-        var totals = await LoadTotalsAsync(stats, query.Season, ct);
+        // 2. The database sums per player (cached), the Application layer calculates the averages.
+        var totals = await GetTotalsAsync(stats, query, ct);
 
         var summaries = totals
             .Where(t => t.Games >= query.MinGames)
@@ -91,12 +96,47 @@ public class PlayerService : IPlayerService
 
     public async Task<PlayerSummaryDto?> GetSummaryAsync(int playerId, int season, CancellationToken ct = default)
     {
+        var cacheKey = $"player-summary:{playerId}:{season}";
+
+        if (_cache.TryGetValue(cacheKey, out PlayerSummaryDto? cached))
+        {
+            return cached;
+        }
+
         var stats = _db.GameStats.Where(s => s.PlayerId == playerId && s.Season == season);
 
         var totals = await LoadTotalsAsync(stats, season, ct);
         var single = totals.FirstOrDefault();
 
-        return single is null ? null : StatsCalculator.ToSummary(single);
+        if (single is null)
+        {
+            return null;
+        }
+
+        var summary = StatsCalculator.ToSummary(single);
+        _cache.Set(cacheKey, summary, CacheDuration);
+
+        return summary;
+    }
+
+    private async Task<IReadOnlyList<PlayerSeasonTotals>> GetTotalsAsync(
+        IQueryable<PlayerGameStats> stats, PlayerListQuery query, CancellationToken ct)
+    {
+        // Searches are free text, so caching them would let the cache grow without limit.
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            return await LoadTotalsAsync(stats, query.Season, ct);
+        }
+
+        var cacheKey = $"player-totals:{query.Season}:{query.TeamId}";
+
+        var cached = await _cache.GetOrCreateAsync(cacheKey, entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = CacheDuration;
+            return LoadTotalsAsync(stats, query.Season, ct);
+        });
+
+        return cached ?? [];
     }
 
     private static async Task<List<PlayerSeasonTotals>> LoadTotalsAsync(
