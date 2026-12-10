@@ -29,8 +29,21 @@ builder.Services.AddControllers();
 // Learn more about configuring OpenAPIW at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+// Allow the React dev server to call this API from the browser.
+const string FrontendCorsPolicy = "Frontend";
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(FrontendCorsPolicy, policy => policy
+        .WithOrigins("http://localhost:5173")
+        .AllowAnyHeader()
+        .AllowAnyMethod());
+});
+
+
 var app = builder.Build();
 app.UseSerilogRequestLogging();
+app.UseCors(FrontendCorsPolicy);
 app.UseExceptionHandler();
 
 // Configure the HTTP request pipeline.
