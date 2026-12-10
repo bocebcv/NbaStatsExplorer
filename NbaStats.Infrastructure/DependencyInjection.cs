@@ -16,6 +16,7 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
         services.AddScoped<IDataSyncService, DataSyncService>();
         services.AddScoped<IPlayerService, PlayerService>();
+        services.AddScoped<ITeamService, TeamService>();
 
         services.AddHttpClient<INbaApiClient, ApiSportsClient>((serviceProvider, client) =>
         {
