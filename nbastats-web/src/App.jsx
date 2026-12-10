@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getComparison, getPlayers } from "./api";
 import ComparisonTable from "./ComparisonTable";
+import ComparisonChart from "./ComparisonChart";
 
 // Table headers; sortKey is the value the API accepts in the "sortBy" parameter.
 const COLUMNS = [
@@ -154,7 +155,12 @@ function App() {
 
       {compareError && <p>Error: {compareError}</p>}
 
-      {comparison && <ComparisonTable comparison={comparison} />}
+            {comparison && (
+        <>
+          <ComparisonTable comparison={comparison} />
+          <ComparisonChart players={comparison.players} />
+        </>
+      )}
     </div>
   );
 }
