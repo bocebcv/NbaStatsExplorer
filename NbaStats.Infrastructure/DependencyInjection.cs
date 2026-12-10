@@ -5,6 +5,7 @@ using NbaStats.Application.Abstractions;
 using NbaStats.Infrastructure.ApiSports;
 using NbaStats.Infrastructure.Data;
 using NbaStats.Infrastructure.Sync;
+using NbaStats.Infrastructure.Services;
 
 namespace NbaStats.Infrastructure;
 
@@ -14,6 +15,7 @@ public static class DependencyInjection
     {
         services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
         services.AddScoped<IDataSyncService, DataSyncService>();
+        services.AddScoped<IPlayerService, PlayerService>();
 
         services.AddHttpClient<INbaApiClient, ApiSportsClient>((serviceProvider, client) =>
         {
