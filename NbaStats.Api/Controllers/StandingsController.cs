@@ -4,6 +4,10 @@ using NbaStats.Application.Models;
 
 namespace NbaStats.Api.Controllers;
 
+using System.ComponentModel.DataAnnotations;
+using NbaStats.Application;
+
+
 [ApiController]
 [Route("api/standings")]
 public class StandingsController : ControllerBase
@@ -17,9 +21,9 @@ public class StandingsController : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<StandingDto>>> GetStandings(
-        [FromQuery] int season = 2022,
-        [FromQuery] string? conference = null,
-        CancellationToken ct = default)
+    [FromQuery, Range(SupportedSeasons.Min, SupportedSeasons.Max)] int season = SupportedSeasons.Default,
+    [FromQuery] string? conference = null,
+    CancellationToken ct = default)
     {
         var standings = await _teams.GetStandingsAsync(season, conference, ct);
         return Ok(standings);

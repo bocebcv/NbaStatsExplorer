@@ -1,8 +1,12 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using NbaStats.Application.Abstractions;
 using NbaStats.Application.Models;
+using System.ComponentModel.DataAnnotations;
+using NbaStats.Application;
 
 namespace NbaStats.Api.Controllers;
+
+
 
 [ApiController]
 [Route("api/leaders")]
@@ -20,11 +24,11 @@ public class LeadersController : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<PlayerSummaryDto>>> GetLeaders(
-        [FromQuery] string stat = "points",
-        [FromQuery] int season = 2022,
-        [FromQuery] int top = 10,
-        [FromQuery] int minGames = 40,
-        CancellationToken ct = default)
+    [FromQuery] string stat = "points",
+    [FromQuery, Range(SupportedSeasons.Min, SupportedSeasons.Max)] int season = SupportedSeasons.Default,
+    [FromQuery, Range(1, 50)] int top = 10,
+    [FromQuery, Range(0, 82)] int minGames = 40,
+    CancellationToken ct = default)
     {
         if (!AllowedStats.Contains(stat.ToLowerInvariant()))
         {

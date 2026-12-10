@@ -2,6 +2,10 @@
 using NbaStats.Application.Abstractions;
 using NbaStats.Application.Models;
 
+
+using System.ComponentModel.DataAnnotations;
+using NbaStats.Application;
+
 namespace NbaStats.Api.Controllers;
 
 [ApiController]
@@ -26,9 +30,9 @@ public class PlayersController : ControllerBase
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<PlayerSummaryDto>> GetById(
-        int id,
-        [FromQuery] int season = 2022,
-        CancellationToken ct = default)
+      int id,
+      [FromQuery, Range(SupportedSeasons.Min, SupportedSeasons.Max)] int season = SupportedSeasons.Default,
+      CancellationToken ct = default)
     {
         var player = await _players.GetSummaryAsync(id, season, ct);
         return player is null ? NotFound() : Ok(player);

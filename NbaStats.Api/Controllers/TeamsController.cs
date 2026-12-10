@@ -4,6 +4,10 @@ using NbaStats.Application.Models;
 
 namespace NbaStats.Api.Controllers;
 
+using System.ComponentModel.DataAnnotations;
+using NbaStats.Application;
+
+
 [ApiController]
 [Route("api/teams")]
 public class TeamsController : ControllerBase
@@ -26,9 +30,9 @@ public class TeamsController : ControllerBase
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<TeamDetailDto>> GetTeam(
-        int id,
-        [FromQuery] int season = 2022,
-        CancellationToken ct = default)
+     int id,
+     [FromQuery, Range(SupportedSeasons.Min, SupportedSeasons.Max)] int season = SupportedSeasons.Default,
+     CancellationToken ct = default)
     {
         var team = await _teams.GetTeamAsync(id, season, ct);
         return team is null ? NotFound() : Ok(team);
