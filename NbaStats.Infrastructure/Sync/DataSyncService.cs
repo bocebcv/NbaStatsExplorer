@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using NbaStats.Application.Abstractions;
 using NbaStats.Application.Models;
 using NbaStats.Domain.Entities;
@@ -13,11 +14,13 @@ public class DataSyncService : IDataSyncService
 
     private readonly AppDbContext _db;
     private readonly INbaApiClient _api;
+    private readonly ILogger<DataSyncService> _logger;
 
-    public DataSyncService(AppDbContext db, INbaApiClient api)
+    public DataSyncService(AppDbContext db, INbaApiClient api, ILogger<DataSyncService> logger)
     {
         _db = db;
         _api = api;
+        _logger = logger;
     }
 
     public async Task<SyncResult> SyncAsync(int season, int maxTeams, CancellationToken ct = default)
@@ -32,6 +35,7 @@ public class DataSyncService : IDataSyncService
         {
             var teams = await _api.GetTeamsAsync(ct);
             apiCalls++;
+            _logger.LogInformation("Fetched {Count} teams from the API.", teams.Count);
 
             _db.Teams.AddRange(teams);
             await _db.SaveChangesAsync(ct);
@@ -65,6 +69,10 @@ public class DataSyncService : IDataSyncService
             playersAdded += newPlayers;
             statsAdded += newStats;
             teamsSynced++;
+
+            _logger.LogInformation(
+                "Synced team {TeamId} for season {Season}: {Players} new players, {Stats} new stat rows.",
+                teamId, season, newPlayers, newStats);
         }
 
         var teamsRemaining = pendingTeamIds.Count - teamsSynced;
