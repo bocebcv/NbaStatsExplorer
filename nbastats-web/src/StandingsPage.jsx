@@ -5,6 +5,7 @@ const SEASON = 2022;
 
 function StandingsPage() {
   const [standings, setStandings] = useState([]);
+  const [conference, setConference] = useState("All");
   const [error, setError] = useState(null);
 
   // Load the standings once, when the page is first shown.
@@ -28,9 +29,24 @@ function StandingsPage() {
     };
   }, []);
 
+  // Derived data: not stored in state, recalculated on every render.
+  const visibleTeams =
+    conference === "All"
+      ? standings
+      : standings.filter((team) => team.conference === conference);
+
   return (
     <div>
       <h1>Standings - Season {SEASON}</h1>
+
+      <label>
+        Conference:{" "}
+        <select value={conference} onChange={(e) => setConference(e.target.value)}>
+          <option value="All">All</option>
+          <option value="East">East</option>
+          <option value="West">West</option>
+        </select>
+      </label>
 
       {error && <p>Error: {error}</p>}
 
@@ -49,9 +65,10 @@ function StandingsPage() {
           </tr>
         </thead>
         <tbody>
-          {standings.map((team) => (
+          {visibleTeams.map((team, index) => (
             <tr key={team.teamId}>
-              <td>{team.rank}</td>
+              {/* Overall rank for "All", position inside the conference otherwise. */}
+              <td>{conference === "All" ? team.rank : index + 1}</td>
               <td>{team.teamName}</td>
               <td>{team.conference}</td>
               <td>{team.division}</td>
