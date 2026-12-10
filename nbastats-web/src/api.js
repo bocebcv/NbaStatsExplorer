@@ -17,3 +17,18 @@ export async function getPlayers({ season, pageSize, search, sortBy, descending 
 
   return response.json();
 }
+
+export async function getComparison({ playerIds, season }) {
+  const params = new URLSearchParams({ season });
+
+  // The API expects one "playerIds" entry per player.
+  playerIds.forEach((id) => params.append("playerIds", id));
+
+  const response = await fetch(`${API_URL}/api/compare?${params}`);
+
+  if (!response.ok) {
+    throw new Error(`Request failed with status ${response.status}`);
+  }
+
+  return response.json();
+}

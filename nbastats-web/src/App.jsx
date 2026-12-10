@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { getPlayers } from "./api";
+import { getComparison, getPlayers } from "./api";
+import ComparisonTable from "./ComparisonTable";
 
 // Table headers; sortKey is the value the API accepts in the "sortBy" parameter.
 const COLUMNS = [
@@ -14,18 +15,27 @@ const COLUMNS = [
   { label: "FT%", sortKey: "ft" },
 ];
 
+// The API compares between 2 and 4 players.
+const MIN_COMPARE = 2;
+const MAX_COMPARE = 4;
+
+const SEASON = 2022;
+
 function App() {
   const [players, setPlayers] = useState([]);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("points");
   const [descending, setDescending] = useState(true);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [comparison, setComparison] = useState(null);
+  const [compareError, setCompareError] = useState(null);
   const [error, setError] = useState(null);
 
   // Reload the list whenever the search text or the sorting changes.
   useEffect(() => {
     let cancelled = false;
 
-    getPlayers({ season: 2022, pageSize: 20, search, sortBy, descending })
+    getPlayers({ season: SEASON, pageSize: 20, search, sortBy, descending })
       .then((data) => {
         if (!cancelled) {
           setPlayers(data.items);
@@ -55,9 +65,28 @@ function App() {
     }
   }
 
+  function toggleSelected(id) {
+    if (selectedIds.includes(id)) {
+      // Build a new array without this id (never modify state in place).
+      setSelectedIds(selectedIds.filter((selectedId) => selectedId !== id));
+    } else {
+      setSelectedIds([...selectedIds, id]);
+    }
+  }
+
+  async function handleCompare() {
+    try {
+      setCompareError(null);
+      const result = await getComparison({ playerIds: selectedIds, season: SEASON });
+      setComparison(result);
+    } catch (err) {
+      setCompareError(err.message);
+    }
+  }
+
   return (
     <div>
-      <h1>NBA Stats - Season 2022</h1>
+      <h1>NBA Stats - Season {SEASON}</h1>
 
       <input
         type="text"
@@ -71,6 +100,7 @@ function App() {
       <table>
         <thead>
           <tr>
+            <th></th>
             {COLUMNS.map((column) => (
               <th
                 key={column.sortKey}
@@ -84,23 +114,47 @@ function App() {
           </tr>
         </thead>
         <tbody>
-          {players.map((p) => (
-            <tr key={p.id}>
-              <td>
-                {p.firstName} {p.lastName}
-              </td>
-              <td>{p.gamesPlayed}</td>
-              <td>{p.minutesPerGame}</td>
-              <td>{p.pointsPerGame}</td>
-              <td>{p.reboundsPerGame}</td>
-              <td>{p.assistsPerGame}</td>
-              <td>{p.fieldGoalPct}</td>
-              <td>{p.threePointPct}</td>
-              <td>{p.freeThrowPct}</td>
-            </tr>
-          ))}
+          {players.map((p) => {
+            const isSelected = selectedIds.includes(p.id);
+
+            return (
+              <tr key={p.id}>
+                <td>
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    disabled={!isSelected && selectedIds.length >= MAX_COMPARE}
+                    onChange={() => toggleSelected(p.id)}
+                  />
+                </td>
+                <td>
+                  {p.firstName} {p.lastName}
+                </td>
+                <td>{p.gamesPlayed}</td>
+                <td>{p.minutesPerGame}</td>
+                <td>{p.pointsPerGame}</td>
+                <td>{p.reboundsPerGame}</td>
+                <td>{p.assistsPerGame}</td>
+                <td>{p.fieldGoalPct}</td>
+                <td>{p.threePointPct}</td>
+                <td>{p.freeThrowPct}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
+
+      <p>
+        Selected: {selectedIds.length} / {MAX_COMPARE}
+      </p>
+
+      <button disabled={selectedIds.length < MIN_COMPARE} onClick={handleCompare}>
+        Compare
+      </button>
+
+      {compareError && <p>Error: {compareError}</p>}
+
+      {comparison && <ComparisonTable comparison={comparison} />}
     </div>
   );
 }
