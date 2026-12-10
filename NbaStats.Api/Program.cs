@@ -1,6 +1,7 @@
 using NbaStats.Infrastructure;
 using NbaStats.Infrastructure.ApiSports;
 using NbaStats.Application;
+using NbaStats.Api.ExceptionHandling;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +11,8 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddInfrastructure(connectionString);
 
 builder.Services.AddApplication();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 builder.Services.Configure<ApiSportsSettings>(
     builder.Configuration.GetSection(ApiSportsSettings.SectionName));
@@ -21,6 +24,7 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+app.UseExceptionHandler();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

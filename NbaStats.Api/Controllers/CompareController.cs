@@ -1,6 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using NbaStats.Application.Abstractions;
-using NbaStats.Application.Exceptions;
 using NbaStats.Application.Models;
 
 namespace NbaStats.Api.Controllers;
@@ -22,18 +21,7 @@ public class CompareController : ControllerBase
         [FromQuery] int season = 2022,
         CancellationToken ct = default)
     {
-        try
-        {
-            var result = await _comparison.CompareAsync(playerIds, season, ct);
-            return Ok(result);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
-        catch (PlayerNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
+        var result = await _comparison.CompareAsync(playerIds, season, ct);
+        return Ok(result);
     }
 }
