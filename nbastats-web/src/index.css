@@ -197,3 +197,22 @@ td a:hover {
   background: none;
   text-decoration: underline;
 }
+
+/* Pagination controls under the players table. */
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+
+/* Highlighted column (the statistic being ranked). */
+th.highlight {
+  background: #1d4ed8;
+}
+
+td.highlight {
+  font-weight: 700;
+  background: #eff6ff;
+}

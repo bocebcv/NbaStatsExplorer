@@ -4,6 +4,7 @@ import PlayersPage from "./PlayersPage";
 import StandingsPage from "./StandingsPage";
 import TeamPage from "./TeamPage";
 import PlayerPage from "./PlayerPage";
+import LeadersPage from "./LeadersPage";
 
 // Seasons available on the free api-sports plan (2022 means the 2022-23 season).
 const SEASONS = [2024, 2023, 2022];
@@ -16,6 +17,7 @@ function App() {
       <nav>
         <NavLink to="/">Players</NavLink>
         <NavLink to="/standings">Standings</NavLink>
+        <NavLink to="/leaders">Leaders</NavLink>
 
         <label className="season-picker">
           Season:{" "}
@@ -35,6 +37,7 @@ function App() {
         <Route path="/standings" element={<StandingsPage key={season} season={season} />} />
         <Route path="/teams/:id" element={<TeamPage key={season} season={season} />} />
         <Route path="/players/:id" element={<PlayerPage key={season} season={season} />} />
+        <Route path="/leaders" element={<LeadersPage key={season} season={season} />} />
       </Routes>
     </BrowserRouter>
   );

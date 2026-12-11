@@ -1,8 +1,8 @@
 // Base address of the NbaStats API (the "https" launch profile).
 const API_URL = "https://localhost:7121";
 
-export async function getPlayers({ season, pageSize, search, sortBy, descending }) {
-  const params = new URLSearchParams({ season, pageSize, sortBy, descending });
+export async function getPlayers({ season, page, pageSize, search, sortBy, descending }) {
+  const params = new URLSearchParams({ season, page, pageSize, sortBy, descending });
 
   // Only send the search term when the user typed something.
   if (search) {
@@ -77,6 +77,17 @@ export async function getPlayerGames({ id, season }) {
   if (response.status === 404) {
     throw new Error("No data for this player in the selected season.");
   }
+
+  if (!response.ok) {
+    throw new Error(`Request failed with status ${response.status}`);
+  }
+
+  return response.json();
+}
+
+export async function getLeaders({ stat, season }) {
+  const params = new URLSearchParams({ stat, season, top: 10 });
+  const response = await fetch(`${API_URL}/api/leaders?${params}`);
 
   if (!response.ok) {
     throw new Error(`Request failed with status ${response.status}`);

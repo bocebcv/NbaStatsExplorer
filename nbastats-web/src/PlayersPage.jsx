@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { getComparison, getPlayers } from "./api";
 import ComparisonTable from "./ComparisonTable";
 import ComparisonChart from "./ComparisonChart";
-import { Link } from "react-router-dom";
 
 // Table headers; sortKey is the value the API accepts in the "sortBy" parameter.
 const COLUMNS = [
@@ -21,24 +21,31 @@ const COLUMNS = [
 const MIN_COMPARE = 2;
 const MAX_COMPARE = 4;
 
+const PAGE_SIZE = 20;
+
 function PlayersPage({ season }) {
   const [players, setPlayers] = useState([]);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("points");
   const [descending, setDescending] = useState(true);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const [selectedIds, setSelectedIds] = useState([]);
   const [comparison, setComparison] = useState(null);
   const [compareError, setCompareError] = useState(null);
   const [error, setError] = useState(null);
 
-  // Reload the list whenever the season, the search text or the sorting changes.
+  // Reload the list whenever the season, page, search text or sorting changes.
   useEffect(() => {
     let cancelled = false;
 
-    getPlayers({ season, pageSize: 20, search, sortBy, descending })
+    getPlayers({ season, page, pageSize: PAGE_SIZE, search, sortBy, descending })
       .then((data) => {
         if (!cancelled) {
           setPlayers(data.items);
+          setTotalPages(data.totalPages);
+          setTotalCount(data.totalCount);
           setError(null);
         }
       })
@@ -52,7 +59,13 @@ function PlayersPage({ season }) {
     return () => {
       cancelled = true;
     };
-  }, [season, search, sortBy, descending]);
+  }, [season, page, search, sortBy, descending]);
+
+  function handleSearchChange(text) {
+    setSearch(text);
+    // A new search starts from the first page.
+    setPage(1);
+  }
 
   function handleSort(sortKey) {
     if (sortKey === sortBy) {
@@ -63,6 +76,7 @@ function PlayersPage({ season }) {
       setSortBy(sortKey);
       setDescending(sortKey !== "name");
     }
+    setPage(1);
   }
 
   function toggleSelected(id) {
@@ -94,7 +108,7 @@ function PlayersPage({ season }) {
         type="text"
         placeholder="Search player by name..."
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
+        onChange={(e) => handleSearchChange(e.target.value)}
       />
 
       {error && <p>Error: {error}</p>}
@@ -130,9 +144,9 @@ function PlayersPage({ season }) {
                   />
                 </td>
                 <td>
-                    <Link to={`/players/${p.id}`}>
-                      {p.firstName} {p.lastName}
-                    </Link>
+                  <Link to={`/players/${p.id}`}>
+                    {p.firstName} {p.lastName}
+                  </Link>
                 </td>
                 <td>{p.gamesPlayed}</td>
                 <td>{p.minutesPerGame}</td>
@@ -147,6 +161,18 @@ function PlayersPage({ season }) {
           })}
         </tbody>
       </table>
+
+      <div className="pager">
+        <button disabled={page <= 1} onClick={() => setPage(page - 1)}>
+          Previous
+        </button>
+        <span>
+          Page {page} of {totalPages} ({totalCount} players)
+        </span>
+        <button disabled={page >= totalPages} onClick={() => setPage(page + 1)}>
+          Next
+        </button>
+      </div>
 
       <p>
         Selected: {selectedIds.length} / {MAX_COMPARE}
