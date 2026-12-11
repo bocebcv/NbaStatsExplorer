@@ -41,3 +41,46 @@ export async function getStandings({ season }) {
 
   return response.json();
 }
+
+
+export async function getTeam({ id, season }) {
+  const response = await fetch(`${API_URL}/api/teams/${id}?season=${season}`);
+
+  if (response.status === 404) {
+    throw new Error("No data for this team in the selected season.");
+  }
+
+  if (!response.ok) {
+    throw new Error(`Request failed with status ${response.status}`);
+  }
+
+  return response.json();
+}
+
+export async function getPlayer({ id, season }) {
+  const response = await fetch(`${API_URL}/api/players/${id}?season=${season}`);
+
+  if (response.status === 404) {
+    throw new Error("No data for this player in the selected season.");
+  }
+
+  if (!response.ok) {
+    throw new Error(`Request failed with status ${response.status}`);
+  }
+
+  return response.json();
+}
+
+export async function getPlayerGames({ id, season }) {
+  const response = await fetch(`${API_URL}/api/players/${id}/games?season=${season}`);
+
+  if (response.status === 404) {
+    throw new Error("No data for this player in the selected season.");
+  }
+
+  if (!response.ok) {
+    throw new Error(`Request failed with status ${response.status}`);
+  }
+
+  return response.json();
+}

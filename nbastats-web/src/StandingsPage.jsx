@@ -1,18 +1,17 @@
 import { useEffect, useState } from "react";
 import { getStandings } from "./api";
+import { Link } from "react-router-dom";
 
-const SEASON = 2022;
-
-function StandingsPage() {
+function StandingsPage({ season }) {
   const [standings, setStandings] = useState([]);
   const [conference, setConference] = useState("All");
   const [error, setError] = useState(null);
 
-  // Load the standings once, when the page is first shown.
+  // Load the standings when the page is shown or the season changes.
   useEffect(() => {
     let cancelled = false;
 
-    getStandings({ season: SEASON })
+    getStandings({ season })
       .then((data) => {
         if (!cancelled) {
           setStandings(data);
@@ -27,7 +26,7 @@ function StandingsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [season]);
 
   // Derived data: not stored in state, recalculated on every render.
   const visibleTeams =
@@ -37,7 +36,9 @@ function StandingsPage() {
 
   return (
     <div>
-      <h1>Standings - Season {SEASON}</h1>
+      <h1>
+        Standings - Season {season}-{String(season + 1).slice(2)}
+      </h1>
 
       <label>
         Conference:{" "}
@@ -69,7 +70,9 @@ function StandingsPage() {
             <tr key={team.teamId}>
               {/* Overall rank for "All", position inside the conference otherwise. */}
               <td>{conference === "All" ? team.rank : index + 1}</td>
-              <td>{team.teamName}</td>
+              <td>
+                <Link to={`/teams/${team.teamId}`}>{team.teamName}</Link>
+              </td>
               <td>{team.conference}</td>
               <td>{team.division}</td>
               <td>{team.wins}</td>

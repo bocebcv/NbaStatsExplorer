@@ -28,6 +28,9 @@ public class ComparisonServiceTests
 
         public Task<PagedResult<PlayerSummaryDto>> SearchAsync(PlayerListQuery query, CancellationToken ct = default)
             => throw new NotImplementedException("Not needed by ComparisonService.");
+
+        public Task<IReadOnlyList<PlayerGameDto>> GetGameLogAsync(int playerId, int season, CancellationToken ct = default)
+            => throw new NotImplementedException("Not needed by ComparisonService.");
     }
 
     private static PlayerSummaryDto Summary(int id)

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getComparison, getPlayers } from "./api";
 import ComparisonTable from "./ComparisonTable";
 import ComparisonChart from "./ComparisonChart";
+import { Link } from "react-router-dom";
 
 // Table headers; sortKey is the value the API accepts in the "sortBy" parameter.
 const COLUMNS = [
@@ -20,9 +21,7 @@ const COLUMNS = [
 const MIN_COMPARE = 2;
 const MAX_COMPARE = 4;
 
-const SEASON = 2022;
-
-function PlayersPage() {
+function PlayersPage({ season }) {
   const [players, setPlayers] = useState([]);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("points");
@@ -32,11 +31,11 @@ function PlayersPage() {
   const [compareError, setCompareError] = useState(null);
   const [error, setError] = useState(null);
 
-  // Reload the list whenever the search text or the sorting changes.
+  // Reload the list whenever the season, the search text or the sorting changes.
   useEffect(() => {
     let cancelled = false;
 
-    getPlayers({ season: SEASON, pageSize: 20, search, sortBy, descending })
+    getPlayers({ season, pageSize: 20, search, sortBy, descending })
       .then((data) => {
         if (!cancelled) {
           setPlayers(data.items);
@@ -53,7 +52,7 @@ function PlayersPage() {
     return () => {
       cancelled = true;
     };
-  }, [search, sortBy, descending]);
+  }, [season, search, sortBy, descending]);
 
   function handleSort(sortKey) {
     if (sortKey === sortBy) {
@@ -78,7 +77,7 @@ function PlayersPage() {
   async function handleCompare() {
     try {
       setCompareError(null);
-      const result = await getComparison({ playerIds: selectedIds, season: SEASON });
+      const result = await getComparison({ playerIds: selectedIds, season });
       setComparison(result);
     } catch (err) {
       setCompareError(err.message);
@@ -87,7 +86,9 @@ function PlayersPage() {
 
   return (
     <div>
-      <h1>NBA Stats - Season {SEASON}</h1>
+      <h1>
+        NBA Stats - Season {season}-{String(season + 1).slice(2)}
+      </h1>
 
       <input
         type="text"
@@ -129,7 +130,9 @@ function PlayersPage() {
                   />
                 </td>
                 <td>
-                  {p.firstName} {p.lastName}
+                    <Link to={`/players/${p.id}`}>
+                      {p.firstName} {p.lastName}
+                    </Link>
                 </td>
                 <td>{p.gamesPlayed}</td>
                 <td>{p.minutesPerGame}</td>
@@ -155,7 +158,7 @@ function PlayersPage() {
 
       {compareError && <p>Error: {compareError}</p>}
 
-            {comparison && (
+      {comparison && (
         <>
           <ComparisonTable comparison={comparison} />
           <ComparisonChart players={comparison.players} />

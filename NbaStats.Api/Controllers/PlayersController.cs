@@ -37,4 +37,16 @@ public class PlayersController : ControllerBase
         var player = await _players.GetSummaryAsync(id, season, ct);
         return player is null ? NotFound() : Ok(player);
     }
+
+
+    [HttpGet("{id:int}/games")]
+    public async Task<ActionResult<IReadOnlyList<PlayerGameDto>>> GetGames(
+        int id,
+        [FromQuery, Range(SupportedSeasons.Min, SupportedSeasons.Max)] int season = SupportedSeasons.Default,
+        CancellationToken ct = default)
+    {
+        var games = await _players.GetGameLogAsync(id, season, ct);
+        return games.Count == 0 ? NotFound() : Ok(games);
+    }
+
 }

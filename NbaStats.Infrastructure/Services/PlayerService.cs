@@ -118,7 +118,41 @@ public class PlayerService : IPlayerService
 
         return summary;
     }
+    public async Task<IReadOnlyList<PlayerGameDto>> GetGameLogAsync(
+    int playerId, int season, CancellationToken ct = default)
+    {
+        // Game ids grow in the order the games were played, so they give the chronological order.
+        var rows = await _db.GameStats
+            .Where(s => s.PlayerId == playerId && s.Season == season)
+            .OrderBy(s => s.GameId)
+            .Select(s => new
+            {
+                s.GameId,
+                s.TeamId,
+                s.Minutes,
+                s.Points,
+                Rebounds = s.TotReb,
+                s.Assists,
+                s.Steals,
+                s.Blocks,
+                s.Turnovers,
+                s.Fgm,
+                s.Fga,
+                s.Tpm,
+                s.Tpa,
+                s.Ftm,
+                s.Fta,
+                s.PlusMinus
+            })
+            .ToListAsync(ct);
 
+        return rows
+            .Select((r, index) => new PlayerGameDto(
+                index + 1, r.GameId, r.TeamId, r.Minutes, r.Points, r.Rebounds, r.Assists,
+                r.Steals, r.Blocks, r.Turnovers, r.Fgm, r.Fga, r.Tpm, r.Tpa, r.Ftm, r.Fta,
+                r.PlusMinus))
+            .ToList();
+    }
     private async Task<IReadOnlyList<PlayerSeasonTotals>> GetTotalsAsync(
         IQueryable<PlayerGameStats> stats, PlayerListQuery query, CancellationToken ct)
     {
