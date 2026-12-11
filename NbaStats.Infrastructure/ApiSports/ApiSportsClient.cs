@@ -13,6 +13,11 @@ public class ApiSportsClient : INbaApiClient
 
     // In api-sports, stage 2 marks the regular season.
     private const int RegularSeasonStage = 2;
+
+
+    // NBA Cup finals are marked as regular season by the API, but they do not count
+    // in the standings, so they are excluded by id.
+    private static readonly HashSet<int> NbaCupFinalGameIds = [13779, 15347];
     private readonly HttpClient _http;
 
     public ApiSportsClient(HttpClient http)
@@ -88,7 +93,7 @@ public class ApiSportsClient : INbaApiClient
         var games = await GetAsync<GameDto>($"games?league=standard&season={season}", ct);
 
         return games
-            .Where(g => g.Stage == RegularSeasonStage)
+            .Where(g => g.Stage == RegularSeasonStage && !NbaCupFinalGameIds.Contains(g.Id))
             .Select(g => g.Id)
             .ToHashSet();
     }
