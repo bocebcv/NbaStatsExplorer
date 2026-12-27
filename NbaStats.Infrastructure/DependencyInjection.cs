@@ -6,6 +6,9 @@ using NbaStats.Infrastructure.ApiSports;
 using NbaStats.Infrastructure.Data;
 using NbaStats.Infrastructure.Sync;
 using NbaStats.Infrastructure.Services;
+using Microsoft.Extensions.AI;
+using NbaStats.Infrastructure.Chat;
+using OllamaSharp;
 
 namespace NbaStats.Infrastructure;
 
@@ -18,6 +21,17 @@ public static class DependencyInjection
         services.AddScoped<IDataSyncService, DataSyncService>();
         services.AddScoped<IPlayerService, PlayerService>();
         services.AddScoped<ITeamService, TeamService>();
+
+
+        // Local language model through Ollama; UseFunctionInvocation runs the tools the model asks for.
+        services.AddChatClient(serviceProvider =>
+        {
+            var settings = serviceProvider.GetRequiredService<IOptions<OllamaSettings>>().Value;
+            return new OllamaApiClient(new Uri(settings.BaseUrl), settings.Model);
+        })
+            .UseFunctionInvocation();
+
+        services.AddScoped<IChatService, ChatService>();
 
         services.AddHttpClient<INbaApiClient, ApiSportsClient>((serviceProvider, client) =>
         {

@@ -1,5 +1,6 @@
 using NbaStats.Infrastructure;
 using NbaStats.Infrastructure.ApiSports;
+using NbaStats.Infrastructure.Chat;
 using NbaStats.Application;
 using NbaStats.Api.ExceptionHandling;
 using Serilog;
@@ -22,6 +23,10 @@ builder.Services.AddProblemDetails();
 
 builder.Services.Configure<ApiSportsSettings>(
     builder.Configuration.GetSection(ApiSportsSettings.SectionName));
+
+
+builder.Services.Configure<OllamaSettings>(
+    builder.Configuration.GetSection(OllamaSettings.SectionName));
 
 // Add services to the container.
 
