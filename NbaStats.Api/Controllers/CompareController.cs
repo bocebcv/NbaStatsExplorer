@@ -19,11 +19,14 @@ public class CompareController : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<ComparisonResult>> Compare(
-     [FromQuery] int[] playerIds,
-     [FromQuery, Range(SupportedSeasons.Min, SupportedSeasons.Max)] int season = SupportedSeasons.Default,
-     CancellationToken ct = default)
+        [FromQuery] int[] playerIds,
+        [FromQuery, Range(SupportedSeasons.Min, SupportedSeasons.Max)] int season = SupportedSeasons.Default,
+        CancellationToken ct = default)
     {
-        var result = await _comparison.CompareAsync(playerIds, season, ct);
+        // All players of this endpoint come from the same season.
+        var entries = playerIds.Select(id => new ComparisonEntry(id, season)).ToList();
+
+        var result = await _comparison.CompareAsync(entries, ct);
         return Ok(result);
     }
 }

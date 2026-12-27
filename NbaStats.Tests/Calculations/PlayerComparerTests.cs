@@ -9,6 +9,7 @@ public class PlayerComparerTests
     // Builds a player with sensible defaults; each test overrides only what it cares about.
     private static PlayerSummaryDto Player(
         int id,
+        int season = 2022,
         double points = 10,
         double rebounds = 5,
         double assists = 3,
@@ -22,7 +23,7 @@ public class PlayerComparerTests
             Id: id,
             FirstName: "First" + id,
             LastName: "Last" + id,
-            Season: 2022,
+            Season: season,
             GamesPlayed: 50,
             MinutesPerGame: 30,
             PointsPerGame: points,
@@ -38,7 +39,7 @@ public class PlayerComparerTests
     [Fact]
     public void Compare_ReturnsNineCategories()
     {
-        var result = PlayerComparer.Compare(2022, new[] { Player(1), Player(2) });
+        var result = PlayerComparer.Compare(new[] { Player(1), Player(2) });
 
         Assert.Equal(9, result.Categories.Count);
     }
@@ -48,11 +49,11 @@ public class PlayerComparerTests
     {
         var players = new[] { Player(1, points: 25), Player(2, points: 15) };
 
-        var result = PlayerComparer.Compare(2022, players);
+        var result = PlayerComparer.Compare(players);
 
         var points = result.Categories.Single(c => c.Category == "Points per game");
-        Assert.Single(points.LeaderIds);
-        Assert.Equal(1, points.LeaderIds[0]);
+        Assert.Single(points.LeaderKeys);
+        Assert.Equal("1-2022", points.LeaderKeys[0]);
     }
 
     [Fact]
@@ -60,21 +61,21 @@ public class PlayerComparerTests
     {
         var players = new[] { Player(1, turnovers: 4), Player(2, turnovers: 1) };
 
-        var result = PlayerComparer.Compare(2022, players);
+        var result = PlayerComparer.Compare(players);
 
         var turnovers = result.Categories.Single(c => c.Category == "Turnovers per game");
         Assert.False(turnovers.HigherIsBetter);
-        Assert.Single(turnovers.LeaderIds);
-        Assert.Equal(2, turnovers.LeaderIds[0]);
+        Assert.Single(turnovers.LeaderKeys);
+        Assert.Equal("2-2022", turnovers.LeaderKeys[0]);
     }
 
     [Fact]
     public void Compare_Tie_GivesNoCategoryWin()
     {
         // Both players have identical stats, so every category is a tie.
-        var result = PlayerComparer.Compare(2022, new[] { Player(1), Player(2) });
+        var result = PlayerComparer.Compare(new[] { Player(1), Player(2) });
 
-        Assert.All(result.Categories, c => Assert.Equal(2, c.LeaderIds.Count));
+        Assert.All(result.Categories, c => Assert.Equal(2, c.LeaderKeys.Count));
         Assert.All(result.Wins, w => Assert.Equal(0, w.CategoriesWon));
     }
 
@@ -86,16 +87,30 @@ public class PlayerComparerTests
             turnovers: 4, fieldGoalPct: 50, threePointPct: 40, freeThrowPct: 80);
         var baseline = Player(2);
 
-        var result = PlayerComparer.Compare(2022, new[] { strong, baseline });
+        var result = PlayerComparer.Compare(new[] { strong, baseline });
 
-        Assert.Equal(8, result.Wins.Single(w => w.PlayerId == 1).CategoriesWon);
-        Assert.Equal(1, result.Wins.Single(w => w.PlayerId == 2).CategoriesWon);
+        Assert.Equal(8, result.Wins.Single(w => w.EntryKey == "1-2022").CategoriesWon);
+        Assert.Equal(1, result.Wins.Single(w => w.EntryKey == "2-2022").CategoriesWon);
+    }
+
+    [Fact]
+    public void Compare_SamePlayerInTwoSeasons_KeepsEntriesApart()
+    {
+        var earlier = Player(1, season: 2022, points: 20);
+        var later = Player(1, season: 2023, points: 25);
+
+        var result = PlayerComparer.Compare(new[] { earlier, later });
+
+        var points = result.Categories.Single(c => c.Category == "Points per game");
+        Assert.Equal("1-2023", Assert.Single(points.LeaderKeys));
+        Assert.Equal(1, result.Wins.Single(w => w.EntryKey == "1-2023").CategoriesWon);
+        Assert.Equal(0, result.Wins.Single(w => w.EntryKey == "1-2022").CategoriesWon);
     }
 
     [Fact]
     public void Compare_WithNoPlayers_ReturnsEmptyResult()
     {
-        var result = PlayerComparer.Compare(2022, Array.Empty<PlayerSummaryDto>());
+        var result = PlayerComparer.Compare(Array.Empty<PlayerSummaryDto>());
 
         Assert.Empty(result.Categories);
         Assert.Empty(result.Wins);

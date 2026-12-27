@@ -1,4 +1,8 @@
-// Shows the result of /api/compare: one row per category, one column per player.
+// Key of a player in a season, the same format the API uses ("playerId-season").
+const keyOf = (p) => `${p.id}-${p.season}`;
+const seasonLabel = (s) => `${s}-${String(s + 1).slice(2)}`;
+
+// Shows the result of /api/compare: one row per category, one column per player and season.
 function ComparisonTable({ comparison }) {
   const { players, categories, wins } = comparison;
 
@@ -11,8 +15,8 @@ function ComparisonTable({ comparison }) {
           <tr>
             <th>Category</th>
             {players.map((p) => (
-              <th key={p.id}>
-                {p.firstName} {p.lastName}
+              <th key={keyOf(p)}>
+                {p.firstName} {p.lastName} ({seasonLabel(p.season)})
               </th>
             ))}
           </tr>
@@ -24,14 +28,10 @@ function ComparisonTable({ comparison }) {
               {category.values.map((v) => {
                 // Only a single leader is highlighted; a tie has no winner.
                 const isLeader =
-                  category.leaderIds.length === 1 &&
-                  category.leaderIds[0] === v.playerId;
+                  category.leaderKeys.length === 1 && category.leaderKeys[0] === v.entryKey;
 
                 return (
-                  <td
-                    key={v.playerId}
-                    style={{ fontWeight: isLeader ? "bold" : "normal" }}
-                  >
+                  <td key={v.entryKey} style={{ fontWeight: isLeader ? "bold" : "normal" }}>
                     {v.value}
                   </td>
                 );
@@ -41,7 +41,7 @@ function ComparisonTable({ comparison }) {
           <tr>
             <td>Categories won</td>
             {wins.map((w) => (
-              <td key={w.playerId}>{w.categoriesWon}</td>
+              <td key={w.entryKey}>{w.categoriesWon}</td>
             ))}
           </tr>
         </tbody>

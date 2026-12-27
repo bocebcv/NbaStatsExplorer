@@ -1,4 +1,6 @@
-﻿namespace NbaStats.Application.Exceptions;
+﻿using NbaStats.Application.Models;
+
+namespace NbaStats.Application.Exceptions;
 
 public class PlayerNotFoundException : Exception
 {
@@ -8,5 +10,12 @@ public class PlayerNotFoundException : Exception
         : base($"No stats found for player(s) {string.Join(", ", playerIds)} in season {season}.")
     {
         PlayerIds = playerIds;
+    }
+
+    public PlayerNotFoundException(IReadOnlyList<ComparisonEntry> missing)
+        : base("No stats found for " +
+               string.Join(", ", missing.Select(m => $"player {m.PlayerId} in season {m.Season}")) + ".")
+    {
+        PlayerIds = missing.Select(m => m.PlayerId).Distinct().ToList();
     }
 }

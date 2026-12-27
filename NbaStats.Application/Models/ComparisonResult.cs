@@ -1,17 +1,17 @@
 ﻿namespace NbaStats.Application.Models;
 
-public record CategoryValue(int PlayerId, double Value);
+// EntryKey identifies a player in a season, in the form "playerId-season" (e.g. "761-2022").
+public record CategoryValue(string EntryKey, double Value);
 
 public record CategoryComparison(
     string Category,
     bool HigherIsBetter,
     IReadOnlyList<CategoryValue> Values,
-    IReadOnlyList<int> LeaderIds);
+    IReadOnlyList<string> LeaderKeys);
 
-public record PlayerCategoryWins(int PlayerId, int CategoriesWon);
+public record PlayerCategoryWins(string EntryKey, int CategoriesWon);
 
 public record ComparisonResult(
-    int Season,
     IReadOnlyList<PlayerSummaryDto> Players,
     IReadOnlyList<CategoryComparison> Categories,
     IReadOnlyList<PlayerCategoryWins> Wins);

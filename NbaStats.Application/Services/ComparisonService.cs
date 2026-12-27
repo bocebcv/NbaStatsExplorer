@@ -18,27 +18,38 @@ public class ComparisonService : IComparisonService
     }
 
     public async Task<ComparisonResult> CompareAsync(
-        IReadOnlyList<int> playerIds, int season, CancellationToken ct = default)
+        IReadOnlyList<ComparisonEntry> entries, CancellationToken ct = default)
     {
-        var ids = playerIds.Distinct().ToList();
+        // Records compare by value, so the same player in the same season counts once.
+        var distinct = entries.Distinct().ToList();
 
-        if (ids.Count is < MinPlayers or > MaxPlayers)
+        if (distinct.Count is < MinPlayers or > MaxPlayers)
         {
             throw new ArgumentException(
-                $"Provide between {MinPlayers} and {MaxPlayers} different players.",
-                nameof(playerIds));
+                $"Provide between {MinPlayers} and {MaxPlayers} different player and season pairs.",
+                nameof(entries));
+        }
+
+        var unsupported = distinct.FirstOrDefault(
+            e => e.Season is < SupportedSeasons.Min or > SupportedSeasons.Max);
+
+        if (unsupported is not null)
+        {
+            throw new ArgumentException(
+                $"Season {unsupported.Season} is not supported. Use {SupportedSeasons.Min} to {SupportedSeasons.Max}.",
+                nameof(entries));
         }
 
         var summaries = new List<PlayerSummaryDto>();
-        var missing = new List<int>();
+        var missing = new List<ComparisonEntry>();
 
-        foreach (var id in ids)
+        foreach (var entry in distinct)
         {
-            var summary = await _players.GetSummaryAsync(id, season, ct);
+            var summary = await _players.GetSummaryAsync(entry.PlayerId, entry.Season, ct);
 
             if (summary is null)
             {
-                missing.Add(id);
+                missing.Add(entry);
             }
             else
             {
@@ -48,9 +59,9 @@ public class ComparisonService : IComparisonService
 
         if (missing.Count > 0)
         {
-            throw new PlayerNotFoundException(missing, season);
+            throw new PlayerNotFoundException(missing);
         }
 
-        return PlayerComparer.Compare(season, summaries);
+        return PlayerComparer.Compare(summaries);
     }
 }

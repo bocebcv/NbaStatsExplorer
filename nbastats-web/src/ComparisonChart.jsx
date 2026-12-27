@@ -21,13 +21,16 @@ const CHART_STATS = [
 
 const COLORS = ["#2563eb", "#dc2626", "#16a34a", "#9333ea"];
 
+// The season is part of the label, so the same player in two seasons gets two bars.
+const labelOf = (p) => `${p.firstName} ${p.lastName} (${p.season}-${String(p.season + 1).slice(2)})`;
+
 function ComparisonChart({ players }) {
-  // One row per stat, with one field per player: { stat: "PTS", "John Collins": 15.2, ... }
+  // One row per stat, with one field per player: { stat: "PTS", "LeBron James (2022-23)": 28.9, ... }
   const data = CHART_STATS.map((stat) => {
     const row = { stat: stat.label };
 
     players.forEach((p) => {
-      row[`${p.firstName} ${p.lastName}`] = p[stat.field];
+      row[labelOf(p)] = p[stat.field];
     });
 
     return row;
@@ -46,8 +49,8 @@ function ComparisonChart({ players }) {
           <Legend />
           {players.map((p, index) => (
             <Bar
-              key={p.id}
-              dataKey={`${p.firstName} ${p.lastName}`}
+              key={`${p.id}-${p.season}`}
+              dataKey={labelOf(p)}
               fill={COLORS[index % COLORS.length]}
             />
           ))}
