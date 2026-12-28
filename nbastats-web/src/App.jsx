@@ -5,7 +5,7 @@ import StandingsPage from "./StandingsPage";
 import TeamPage from "./TeamPage";
 import PlayerPage from "./PlayerPage";
 import LeadersPage from "./LeadersPage";
-import ChatPage from "./ChatPage";
+import ChatWidget from "./ChatWidget";
 
 // Seasons available on the free api-sports plan (2022 means the 2022-23 season).
 const SEASONS = [2024, 2023, 2022];
@@ -19,7 +19,6 @@ function App() {
         <NavLink to="/">Players</NavLink>
         <NavLink to="/standings">Standings</NavLink>
         <NavLink to="/leaders">Leaders</NavLink>
-        <NavLink to="/chat">Chat</NavLink>
 
         <label className="season-picker">
           Season:{" "}
@@ -37,11 +36,13 @@ function App() {
       <Routes>
         <Route path="/" element={<PlayersPage key={season} season={season} />} />
         <Route path="/standings" element={<StandingsPage key={season} season={season} />} />
+        <Route path="/leaders" element={<LeadersPage key={season} season={season} />} />
         <Route path="/teams/:id" element={<TeamPage key={season} season={season} />} />
         <Route path="/players/:id" element={<PlayerPage key={season} season={season} />} />
-        <Route path="/leaders" element={<LeadersPage key={season} season={season} />} />
-        <Route path="/chat" element={<ChatPage />} />
       </Routes>
+
+      {/* Outside the routes, so it stays on every page and keeps the conversation. */}
+      <ChatWidget />
     </BrowserRouter>
   );
 }
