@@ -216,3 +216,67 @@ td.highlight {
   font-weight: 700;
   background: #eff6ff;
 }
+
+/* Chat page */
+.chat-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.chat-example {
+  background: #ffffff;
+  color: #1d4ed8;
+  border: 1px solid #1d4ed8;
+  font-weight: 500;
+}
+
+.chat-example:hover:not(:disabled) {
+  background: #eff6ff;
+}
+
+.chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.chat-message {
+  max-width: 80%;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  line-height: 1.5;
+}
+
+.chat-message.user {
+  align-self: flex-end;
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.chat-message.assistant {
+  align-self: flex-start;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.chat-message.assistant p {
+  margin: 0.25rem 0;
+}
+
+.chat-message.assistant ul {
+  margin: 0.25rem 0;
+  padding-left: 1.25rem;
+}
+
+.chat-form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.chat-form input[type="text"] {
+  flex: 1;
+  width: auto;
+}

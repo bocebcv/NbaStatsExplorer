@@ -95,3 +95,20 @@ export async function getLeaders({ stat, season }) {
 
   return response.json();
 }
+
+export async function sendChat(messages) {
+  const response = await fetch(`${API_URL}/api/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    // The API accepts at most 20 messages, so only the latest part of a long chat is sent.
+    body: JSON.stringify({ messages: messages.slice(-20) }),
+  });
+
+  if (!response.ok) {
+    // Error responses are ProblemDetails; show their detail or title when available.
+    const problem = await response.json().catch(() => null);
+    throw new Error(problem?.detail ?? problem?.title ?? `Request failed with status ${response.status}`);
+  }
+
+  return response.json();
+}
