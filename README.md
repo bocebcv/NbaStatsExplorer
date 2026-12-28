@@ -1,8 +1,8 @@
 # NbaStats
 
-A full-stack NBA statistics app inspired by basketball-reference.com. Search and sort players, compare them side by side, browse team standings, team rosters, player game logs and league leaders for three seasons. The data comes from the [api-sports NBA API](https://api-sports.io/documentation/nba/v2) and is stored locally in SQL Server, so the app never depends on the external API when you browse it.
+A full-stack NBA statistics app inspired by basketball-reference.com. Search and sort players, compare them side by side, browse team standings, team rosters, player game logs and league leaders for three seasons, or simply ask the built-in chat assistant. The data comes from the [api-sports NBA API](https://api-sports.io/documentation/nba/v2) and is stored locally in SQL Server, so the app never depends on the external API when you browse it.
 
-Built as a portfolio project to show ASP.NET Core Web API fundamentals: layered architecture, Entity Framework Core, a typed HTTP client with resilience, validation, error handling, caching, logging, unit tests and a React frontend.
+Built as a portfolio project to show ASP.NET Core Web API fundamentals: layered architecture, Entity Framework Core, a typed HTTP client with resilience, validation, error handling, caching, logging, unit tests, a React frontend and an LLM assistant that answers through tool calling.
 
 ## Screenshots
 
@@ -18,7 +18,9 @@ Built as a portfolio project to show ASP.NET Core Web API fundamentals: layered 
 |---|---|
 | ![Player](docs/screenshots/player.png) | ![Leaders](docs/screenshots/leaders.png) |
 
-![Swagger](docs/screenshots/swagger.png)
+| Chat | Swagger |
+|---|---|
+| ![Chat](docs/screenshots/chat.png) | ![Swagger](docs/screenshots/swagger.png) |
 
 ## Features
 
@@ -29,12 +31,14 @@ Built as a portfolio project to show ASP.NET Core Web API fundamentals: layered 
 - **Team page:** team details and roster with per game averages.
 - **League leaders:** top 10 players per statistic.
 - **Season picker:** seasons 2022-23, 2023-24 and 2024-25 in one place for every page.
+- **Chat assistant:** a floating chat window on every page answers questions in plain language, such as "Compare LeBron James in 2022 and 2023" or "Who had the most points per game in 2023?". It runs on a local model and uses the app's own data.
 - **Data sync:** an admin endpoint that imports one season from the external API.
 
 ## Tech stack
 
 **Backend:** .NET 10, ASP.NET Core Web API, Entity Framework Core, SQL Server (LocalDB), Serilog, xUnit, Swagger UI
-**Frontend:** React (Vite), React Router, Recharts
+**AI:** Microsoft.Extensions.AI, Ollama (local `qwen3:8b` model) through OllamaSharp
+**Frontend:** React (Vite), React Router, Recharts, react-markdown
 
 ## Architecture
 
@@ -43,10 +47,10 @@ The solution is split into five projects with one-way dependencies:
 | Project | Responsibility |
 |---|---|
 | `NbaStats.Domain` | Entities (`Team`, `Player`, `PlayerGameStats`). No dependencies. |
-| `NbaStats.Application` | Interfaces, DTOs, pure calculations (averages, standings, player comparison) and the comparison service. |
-| `NbaStats.Infrastructure` | EF Core `DbContext`, api-sports client, data sync, player and team services. |
-| `NbaStats.Api` | Controllers, exception handling, Serilog, Swagger, DI composition. |
-| `NbaStats.Tests` | xUnit unit tests for the calculations and the comparison service. |
+| `NbaStats.Application` | Interfaces, DTOs, pure calculations (averages, standings, player comparison), the comparison service and the chat tools. |
+| `NbaStats.Infrastructure` | EF Core `DbContext`, api-sports client, data sync, player and team services, chat service with the Ollama client. |
+| `NbaStats.Api` | Controllers (including chat), exception handling, Serilog, Swagger, DI composition. |
+| `NbaStats.Tests` | xUnit unit tests for the calculations, the comparison service and the chat tools. |
 
 Dependencies: `Application → Domain`, `Infrastructure → Application, Domain`, `Api → Application, Infrastructure`, `Tests → Application, Domain`. The React app lives in `nbastats-web`.
 
@@ -60,6 +64,10 @@ Dependencies: `Application → Domain`, `Infrastructure → Application, Domain`
 - **Consistent errors.** A global `IExceptionHandler` maps exceptions to RFC 7807 `ProblemDetails` (404 for unknown players, 400 for invalid input, 502 when the data provider is down). Requests cancelled by the client are ignored.
 - **Validation** with DataAnnotations on query models, and **in-memory caching** (10 minutes) for expensive aggregations, cleared after every sync.
 - **Game order without dates.** Games are ordered by their id, which grows in the order games are played, so the game log needs no date column.
+- **Comparison by player and season.** A comparison entry is a player in a season (key `playerId-season`), so the same player can be compared across seasons.
+- **Chat through tool calling.** The model never sees the database. It gets five tools (find players, player season, compare, leaders, standings) that call the existing services, so every number in an answer comes from the app's data. The tools live in the Application layer and only use `[Description]` attributes, so the model library stays in Infrastructure.
+- **Answers the model does not have to interpret.** The comparison tool names the winner of each category in words instead of returning keys, because small local models made mistakes when they had to match ids themselves. Tools return an `error` object instead of throwing, so the model can correct its call.
+- **Provider independence.** `Microsoft.Extensions.AI` hides the model behind `IChatClient`, so switching from Ollama to a hosted model changes only the registration in `DependencyInjection.cs`.
 
 ## API endpoints
 
@@ -73,6 +81,7 @@ Dependencies: `Application → Domain`, `Infrastructure → Application, Domain`
 | GET | `/api/standings` | Standings (`season`, `conference`) |
 | GET | `/api/leaders` | League leaders per statistic (`stat`, `season`, `top`, `minGames`) |
 | GET | `/api/compare` | Compare 2 to 4 players (`playerIds`, `season`) |
+| POST | `/api/chat` | Ask the chat assistant (`messages`: the conversation so far) |
 | POST | `/api/admin/sync` | Import a season from api-sports (`season`, `maxTeams`) |
 
 ## Getting started
@@ -83,6 +92,7 @@ Dependencies: `Application → Domain`, `Infrastructure → Application, Domain`
 - [Node.js](https://nodejs.org/) 20 or newer
 - SQL Server LocalDB (installed with Visual Studio)
 - A free API key from [api-sports.io](https://api-sports.io/)
+- [Ollama](https://ollama.com/download), only for the chat assistant
 
 ### 1. Configure the API key
 
@@ -121,6 +131,16 @@ npm run dev
 
 Open `http://localhost:5173`. The frontend expects the API at `https://localhost:7121` (see `nbastats-web/src/api.js`), and the API allows requests from `http://localhost:5173` (CORS).
 
+### 6. Chat assistant (optional)
+
+Install [Ollama](https://ollama.com/download) and download the model:
+
+```bash
+ollama pull qwen3:8b
+```
+
+Ollama runs in the background at `http://localhost:11434`. The address and model are set in the `Ollama` section of `NbaStats.Api/appsettings.json`. The first answer takes longer while the model loads into memory.
+
 ### Run the tests
 
 ```bash
@@ -133,3 +153,4 @@ dotnet test
 - Season 2022 refers to the 2022-23 NBA season.
 - Standings are derived from game results in the imported data, not read from an official standings feed.
 - The NBA Cup final of each season has to be added to the exclusion list in `ApiSportsClient` by game id.
+- The chat assistant needs Ollama running locally. A small local model can occasionally skip a detail or misread a question; the numbers it reports always come from the tools.
